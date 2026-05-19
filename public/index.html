@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Financial AI Advisor</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="control-panel" aria-label="분석 조건">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">F</div>
+          <div>
+            <h1>Financial AI Advisor</h1>
+            <p>차트 기반 투자 의사결정 보조</p>
+          </div>
+        </div>
+
+        <form id="analyzeForm" class="analyze-form">
+          <label>
+            종목 코드
+            <span class="symbol-field">
+              <input id="symbolInput" name="symbol" value="AAPL" autocomplete="off" placeholder="AAPL 또는 005930">
+              <span id="symbolSuggestions" class="symbol-suggestions" hidden></span>
+            </span>
+          </label>
+
+          <label>
+            시장
+            <select id="marketInput" name="market">
+              <option value="US">US</option>
+              <option value="KRX">KOSPI</option>
+              <option value="KOSDAQ">KOSDAQ</option>
+            </select>
+          </label>
+
+          <label>
+            기간
+            <select id="rangeInput" name="range">
+              <option value="1d">1일</option>
+              <option value="5d">5일</option>
+              <option value="1mo">1개월</option>
+              <option value="3mo">3개월</option>
+              <option value="6mo">6개월</option>
+              <option value="1y" selected>1년</option>
+              <option value="2y">2년</option>
+              <option value="5y">5년</option>
+            </select>
+          </label>
+
+          <label>
+            봉/주기
+            <select id="intervalInput" name="interval">
+              <option value="1d" selected>일봉</option>
+              <option value="5m">5분봉</option>
+              <option value="1m">1분봉</option>
+            </select>
+          </label>
+
+          <div class="auto-refresh-control">
+            <label>
+              <input id="autoRefreshInput" type="checkbox">
+              자동 새로고침
+            </label>
+            <select id="refreshSecondsInput" aria-label="새로고침 간격">
+              <option value="30">30초</option>
+              <option value="60" selected>1분</option>
+              <option value="300">5분</option>
+            </select>
+          </div>
+
+          <button class="primary-button" type="submit">분석하기</button>
+        </form>
+
+        <div class="quick-list" aria-label="빠른 예시">
+          <button data-symbol="AAPL" data-market="US">AAPL</button>
+          <button data-symbol="NVDA" data-market="US">NVDA</button>
+          <button data-symbol="005930" data-market="KRX">삼성전자</button>
+          <button data-symbol="035720" data-market="KOSDAQ">카카오</button>
+        </div>
+
+        <section class="favorites-panel" aria-label="즐겨찾기">
+          <div class="side-heading">
+            <h2>즐겨찾기</h2>
+            <button id="addFolderButton" type="button" title="폴더 추가">+</button>
+          </div>
+          <div class="favorite-actions">
+            <select id="favoriteFolderSelect" aria-label="즐겨찾기 폴더"></select>
+            <button id="addFavoriteButton" type="button">현재 종목 추가</button>
+          </div>
+          <div id="favoriteFolders" class="favorite-folders"></div>
+        </section>
+
+        <section class="disclaimer">
+          <strong>주의</strong>
+          <p>교육 및 의사결정 보조용입니다. 실제 투자는 본인 책임이며 재무제표, 뉴스, 공시, 포트폴리오 위험을 함께 검토해야 합니다.</p>
+        </section>
+      </aside>
+
+      <section class="dashboard" aria-live="polite">
+        <div id="statusBar" class="status-bar">분석을 준비하고 있습니다.</div>
+
+        <section class="summary-grid">
+          <article class="result-card primary-result">
+            <div class="eyebrow">종합 의견</div>
+            <div class="recommendation-row">
+              <span id="recommendation" class="recommendation neutral">-</span>
+              <span id="score" class="score">0</span>
+            </div>
+            <p id="summaryText">종목을 입력하면 RSI, OBV, 추세, 리스크를 분석합니다.</p>
+            <div class="confidence-meter" aria-label="신뢰도">
+              <span>신뢰도</span>
+              <div><i id="confidenceFill"></i></div>
+              <b id="confidenceText">-</b>
+            </div>
+          </article>
+
+          <article class="result-card">
+            <div class="eyebrow">Personal</div>
+            <h2>RSI + OBV</h2>
+            <p id="personalText">개인 매수 조건을 기다리는 중입니다.</p>
+            <div class="signal-pills">
+              <span id="rsiPill">RSI -</span>
+              <span id="obvPill">OBV -</span>
+            </div>
+          </article>
+
+          <article class="result-card">
+            <div class="eyebrow">최근 지표</div>
+            <dl class="metric-list">
+              <div><dt>종가</dt><dd id="metricClose">-</dd></div>
+              <div><dt>RSI</dt><dd id="metricRsi">-</dd></div>
+              <div><dt>거래량 배율</dt><dd id="metricVolume">-</dd></div>
+              <div><dt>120일 낙폭</dt><dd id="metricDrawdown">-</dd></div>
+            </dl>
+          </article>
+        </section>
+
+        <section class="chart-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="eyebrow">Chart</span>
+              <h2 id="chartTitle">가격 / RSI / OBV</h2>
+            </div>
+            <div class="chart-actions">
+              <div class="currency-toggle" aria-label="표시 통화">
+                <button type="button" data-currency="USD">USD</button>
+                <button type="button" data-currency="KRW">KRW</button>
+              </div>
+              <div class="chart-pan-control" aria-label="차트 기간 이동">
+                <button id="panLeftButton" type="button">이전 구간</button>
+                <button id="panRightButton" type="button">다음 구간</button>
+              </div>
+              <button id="resetZoomButton" class="subtle-button" type="button">전체 보기</button>
+              <span id="chartRangeBadge" class="source-badge">전체 기간</span>
+              <span id="dataSource" class="source-badge">-</span>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="chartCanvas" height="560"></canvas>
+            <div id="chartTooltip" class="chart-tooltip" hidden></div>
+          </div>
+        </section>
+
+        <section class="content-grid">
+          <article class="result-card wide">
+            <div class="panel-heading compact">
+              <div>
+                <span class="eyebrow">Decision Engine</span>
+                <h2>카테고리별 판단</h2>
+              </div>
+            </div>
+            <div id="categoryList" class="category-list"></div>
+          </article>
+
+          <article class="result-card wide">
+            <div class="panel-heading compact">
+              <div>
+                <span class="eyebrow">Investor Lenses</span>
+                <h2>투자 스타일 렌즈</h2>
+              </div>
+            </div>
+            <div id="lensList" class="lens-list"></div>
+          </article>
+
+          <article class="result-card wide">
+            <div class="panel-heading compact">
+              <div>
+                <span class="eyebrow">AI Commentary</span>
+                <h2>분석 코멘트</h2>
+              </div>
+            </div>
+            <p id="aiCommentary" class="ai-commentary">분석 결과가 여기에 표시됩니다.</p>
+          </article>
+
+          <article class="result-card wide">
+            <div class="panel-heading compact">
+              <div>
+                <span class="eyebrow">Market Context</span>
+                <h2>뉴스 / 공시 / 실적</h2>
+              </div>
+            </div>
+            <div class="market-context">
+              <section>
+                <h3>뉴스 요약</h3>
+                <p id="newsSummary">뉴스를 기다리는 중입니다.</p>
+                <div id="newsList" class="news-list"></div>
+              </section>
+              <section>
+                <h3>실적 데이터</h3>
+                <p id="fundamentalsSummary">실적 데이터를 기다리는 중입니다.</p>
+                <div id="fundamentalsList" class="fundamentals-list"></div>
+              </section>
+              <section>
+                <h3>공시 요약</h3>
+                <p id="disclosureSummary">공시 연결 상태를 확인하는 중입니다.</p>
+                <div id="disclosureList" class="news-list"></div>
+              </section>
+            </div>
+          </article>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

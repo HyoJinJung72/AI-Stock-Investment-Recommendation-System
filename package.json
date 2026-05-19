@@ -1,0 +1,14 @@
+{
+  "name": "financial-ai-advisor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local stock decision-support dashboard with RSI/OBV personal strategy and explainable AI-style analysis.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
